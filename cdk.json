@@ -1,0 +1,8 @@
+{
+  "app": "npx tsx bin/app.ts",
+  "context": {
+    "modelId": "anthropic.claude-opus-5-5",
+    "approverEmail": "approver@example.com",
+    "senderEmail": "ap@example.com"
+  }
+}
