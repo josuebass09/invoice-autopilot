@@ -1,0 +1,36 @@
+name: Agent evals (Amazon Bedrock)
+
+# Runs the golden set against real Bedrock. Manual, because every run costs money.
+on:
+  workflow_dispatch:
+    inputs:
+      model-id:
+        description: Bedrock model or inference profile ID
+        default: anthropic.claude-opus-5-5
+
+permissions:
+  contents: read
+  id-token: write # OIDC: no long-lived AWS keys in GitHub
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_EVAL_ROLE_ARN }}
+          aws-region: us-east-1
+      - run: npm run eval
+        env:
+          MODEL_ID: ${{ inputs.model-id }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: eval-results
+          path: evals/results/
