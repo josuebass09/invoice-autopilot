@@ -6,6 +6,7 @@ import * as sfn from 'aws-cdk-lib/aws-stepfunctions';
 import * as tasks from 'aws-cdk-lib/aws-stepfunctions-tasks';
 import { Construct } from 'constructs';
 import { AppFunction } from './app-function';
+import { ObjectDefinitionBody } from './object-definition-body';
 import type { DataStores } from './data-stores';
 
 /**
@@ -34,7 +35,7 @@ export class MonthEndClose extends Construct {
     });
     map.itemProcessor(new tasks.LambdaInvoke(this, 'Reconcile', { lambdaFunction: reconcile, payloadResponseOnly: true, retryOnServiceExceptions: true }));
 
-    this.stateMachine = new sfn.StateMachine(this, 'MonthEndClose', { definitionBody: sfn.DefinitionBody.fromChainable(map), tracingEnabled: true, timeout: Duration.hours(2) });
+    this.stateMachine = new sfn.StateMachine(this, 'MonthEndClose', { definitionBody: ObjectDefinitionBody.of(map), tracingEnabled: true, timeout: Duration.hours(2) });
     inbox.grantRead(this.stateMachine);
     props.resultsBucket.grantReadWrite(this.stateMachine);
 

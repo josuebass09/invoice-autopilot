@@ -15,11 +15,20 @@ beforeAll(() => {
   template = Template.fromStack(stack);
 });
 
+/** State machine definition with every CloudFormation intrinsic replaced by the literal TOKEN. */
 const definitionOf = (logicalIdPrefix: string): Record<string, any> => {
   const [, machine] = Object.entries(template.findResources('AWS::StepFunctions::StateMachine')).find(([id]) => id.startsWith(logicalIdPrefix))!;
-  const def = machine.Properties.DefinitionString;
-  const text = typeof def === 'string' ? def : def['Fn::Join'][1].map((p: unknown) => (typeof p === 'string' ? p : 'TOKEN')).join('');
-  return JSON.parse(text);
+  const literal = (node: any): any => {
+    if (Array.isArray(node)) return node.map(literal);
+    if (node && typeof node === 'object') {
+      if ('Fn::Join' in node) return node['Fn::Join'][1].map((p: unknown) => (typeof p === 'string' ? p : 'TOKEN')).join(node['Fn::Join'][0]);
+      if ('Ref' in node || 'Fn::GetAtt' in node) return 'TOKEN';
+      return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, literal(v)]));
+    }
+    return node;
+  };
+  expect(machine.Properties).not.toHaveProperty('DefinitionString');
+  return literal(machine.Properties.Definition);
 };
 
 describe('data at rest', () => {
@@ -63,6 +72,7 @@ describe('invoice workflow', () => {
     for (const branch of parallel.Branches) {
       const task = Object.values(branch.States)[0] as any;
       expect(task.Retry.some((r: any) => r.ErrorEquals.includes('ThrottlingException') && r.JitterStrategy === 'FULL')).toBe(true);
+      expect(task.InputPath).toBe('$.invoice');
     }
   });
 

@@ -7,6 +7,7 @@ import * as glue from 'aws-cdk-lib/aws-glue';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import { Construct } from 'constructs';
+import { onEmulator } from './app-function';
 import { EVENT_SOURCE } from './outbox';
 
 export const GLUE_DATABASE = 'invoice_autopilot';
@@ -20,9 +21,12 @@ export class Analytics extends Construct {
   constructor(scope: Construct, id: string, props: { bus: events.IEventBus }) {
     super(scope, id);
     const account = Stack.of(this).account;
-    this.lake = new s3.Bucket(this, 'Lake', { encryption: s3.BucketEncryption.S3_MANAGED, blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL, enforceSSL: true, removalPolicy: RemovalPolicy.DESTROY });
+    // AWS Emulator evaluates aws:SecureTransport as false for its own Firehose and Athena writes, so the TLS-only
+    // bucket policy would block them there. On AWS both buckets deny non-TLS requests.
+    const enforceSSL = !onEmulator(this);
+    this.lake = new s3.Bucket(this, 'Lake', { encryption: s3.BucketEncryption.S3_MANAGED, blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL, enforceSSL, removalPolicy: RemovalPolicy.DESTROY });
     const results = new s3.Bucket(this, 'QueryResults', {
-      encryption: s3.BucketEncryption.S3_MANAGED, blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL, enforceSSL: true,
+      encryption: s3.BucketEncryption.S3_MANAGED, blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL, enforceSSL,
       lifecycleRules: [{ expiration: Duration.days(7) }], removalPolicy: RemovalPolicy.DESTROY,
     });
 

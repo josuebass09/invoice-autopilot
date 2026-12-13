@@ -10,6 +10,7 @@ import * as sqs from 'aws-cdk-lib/aws-sqs';
 import { Construct } from 'constructs';
 import type { ApprovalPolicy } from '../../src/domain/decision';
 import { AppFunction } from './app-function';
+import { ObjectDefinitionBody } from './object-definition-body';
 import type { DataStores } from './data-stores';
 
 export interface InvoiceWorkflowProps {
@@ -105,6 +106,8 @@ export class InvoiceWorkflow extends Construct {
     parse.addCatch(quarantine, { errors: ['InvalidInvoiceError'], resultPath: '$.error' });
     const extract = lambdaTask('ExtractScannedInvoiceTask', extractFn, '$.invoice');
     extract.addRetry({ errors: MODEL_ERRORS, interval: Duration.seconds(2), maxAttempts: 4, backoffRate: 2, jitterStrategy: sfn.JitterType.FULL });
+    // Files Textract can't read (not an invoice image/PDF, corrupt, too large) are quarantined like invalid e-invoices.
+    extract.addCatch(quarantine, { errors: ['UnsupportedDocumentException', 'BadDocumentException', 'DocumentTooLargeException', 'InvalidS3ObjectException'], resultPath: '$.error' });
 
     const invoiceKey = { pk: tasks.DynamoAttributeValue.fromString(JsonPath.format('INVOICE#{}', JsonPath.stringAt('$.invoice.invoiceId'))), sk: literal('META') };
     const record = new tasks.DynamoPutItem(this, 'RecordInvoiceIdempotently', {
@@ -131,7 +134,8 @@ export class InvoiceWorkflow extends Construct {
     record.addCatch(new sfn.Succeed(this, 'DuplicateIgnored'), { errors: ['DynamoDB.ConditionalCheckFailedException'], resultPath: '$.duplicate' });
 
     const agentTask = (id: string, fn: AppFunction) => {
-      const task = lambdaTask(id, fn, '$', sfn.TaskInput.fromJsonPathAt('$.invoice'));
+      // Each agent only sees the invoice.
+      const task = new tasks.LambdaInvoke(this, id, { lambdaFunction: fn, payloadResponseOnly: true, inputPath: '$.invoice', retryOnServiceExceptions: true });
       task.addRetry({ errors: MODEL_ERRORS, interval: Duration.seconds(2), maxAttempts: 4, backoffRate: 2, jitterStrategy: sfn.JitterType.FULL });
       return task;
     };
@@ -191,7 +195,7 @@ export class InvoiceWorkflow extends Construct {
 
     this.stateMachine = new sfn.StateMachine(this, 'ProcessInvoice', {
       stateMachineName: props.stateMachineName,
-      definitionBody: sfn.DefinitionBody.fromChainable(definition),
+      definitionBody: ObjectDefinitionBody.of(definition),
       tracingEnabled: true,
       // Invoice data stays out of the logs; execution history keeps it for the retention period.
       logs: { destination: new logs.LogGroup(this, 'ProcessInvoiceLogs', { retention: logs.RetentionDays.ONE_MONTH, removalPolicy: RemovalPolicy.DESTROY }), level: sfn.LogLevel.ALL, includeExecutionData: false },

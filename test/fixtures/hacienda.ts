@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto';
+import { crc32, deflateSync } from 'node:zlib';
 
 export interface FixtureInvoice {
   supplier?: string;
@@ -43,4 +44,22 @@ export function facturaXml(f: FixtureInvoice): string {
     <TotalComprobante>${f.total}</TotalComprobante>
   </ResumenFactura>
 </FacturaElectronica>`;
+}
+
+/** A valid 1x1 PNG whose bytes differ per `label` (tEXt chunk), so each test run gets a new scanned-invoice ID. */
+export function scannedInvoicePng(label: string): Uint8Array {
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+    const length = Buffer.alloc(4); length.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(body) >>> 0);
+    return Buffer.concat([length, body, crc]);
+  };
+  const ihdr = Buffer.from([0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0]); // 1x1, 8-bit RGBA
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr),
+    chunk('tEXt', Buffer.from(`Comment\0${label}`, 'latin1')),
+    chunk('IDAT', deflateSync(Buffer.from([0, 255, 255, 255, 255]))),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
 }
