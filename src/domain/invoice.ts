@@ -6,7 +6,8 @@ export interface Invoice {
   invoiceId: string;
   source: 'hacienda-xml' | 'scanned-document';
   documentKey: string;
-  supplier: { name: string; taxId?: string };
+  /** taxId is '' when the document doesn't show one. */
+  supplier: { name: string; taxId: string };
   issuedAt: string;
   currency: Currency;
   total: number;

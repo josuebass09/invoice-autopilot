@@ -48,7 +48,7 @@ export function parseHaciendaInvoice(xml: string, documentKey: string): Invoice 
     invoiceId: clave,
     source: 'hacienda-xml',
     documentKey,
-    supplier: { name: String(root.Emisor?.Nombre ?? '').trim(), taxId: root.Emisor?.Identificacion?.Numero ? String(root.Emisor.Identificacion.Numero) : undefined },
+    supplier: { name: String(root.Emisor?.Nombre ?? '').trim(), taxId: String(root.Emisor?.Identificacion?.Numero ?? '') },
     issuedAt: new Date(String(root.FechaEmision)).toISOString(),
     currency,
     total,

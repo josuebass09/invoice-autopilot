@@ -38,7 +38,7 @@ export async function extractInvoice(model: ModelPort, ocrText: string, document
     invoiceId: scannedInvoiceId(document),
     source: 'scanned-document',
     documentKey,
-    supplier: { name: fields?.supplierName || 'unknown supplier', taxId: fields?.supplierTaxId || undefined },
+    supplier: { name: fields?.supplierName || 'unknown supplier', taxId: fields?.supplierTaxId ?? '' },
     issuedAt: issued,
     currency: fields?.currency ?? 'CRC',
     total: fields?.total ?? 0,

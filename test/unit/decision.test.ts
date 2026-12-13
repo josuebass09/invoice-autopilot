@@ -3,7 +3,7 @@ import { decide } from '../../src/domain/decision';
 import type { Invoice } from '../../src/domain/invoice';
 
 const invoice = (over: Partial<Invoice> = {}): Invoice => ({
-  invoiceId: 'X', source: 'hacienda-xml', documentKey: 'k', supplier: { name: 'S' }, issuedAt: '2026-12-01T00:00:00Z',
+  invoiceId: 'X', source: 'hacienda-xml', documentKey: 'k', supplier: { name: 'S', taxId: '' }, issuedAt: '2026-12-01T00:00:00Z',
   currency: 'CRC', total: 250_000, totalTax: 0, creditDays: 0, lines: [], verified: true, ...over,
 });
 const gl = { ok: true as const, account: '5101-inventory-materials', confidence: 0.9, rationale: 'r' };

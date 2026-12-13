@@ -17,7 +17,7 @@ describe('payments', () => {
   });
 
   it('builds FIFO group IDs and schedule names that SQS and Scheduler accept', () => {
-    expect(supplierGroupId(undefined, 'Ferretería El Clavo S.A.')).toBe('Ferreter-a-El-Clavo-S.A.');
+    expect(supplierGroupId('', 'Ferretería El Clavo S.A.')).toBe('Ferreter-a-El-Clavo-S.A.');
     expect(supplierGroupId('3101234567', 'ignored')).toBe('3101234567');
     expect(scheduleName('5'.repeat(80))).toHaveLength(64);
   });

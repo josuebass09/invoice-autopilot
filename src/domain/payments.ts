@@ -13,7 +13,7 @@ export function paymentScheduleTime(issuedAt: string, creditDays: number, now: D
 export const atExpression = (when: Date): string => `at(${when.toISOString().slice(0, 19)})`;
 
 /** SQS FIFO MessageGroupId: alphanumerics and punctuation only, max 128 chars. One group per supplier keeps payments ordered. */
-export const supplierGroupId = (supplierTaxId: string | undefined, supplierName: string): string =>
+export const supplierGroupId = (supplierTaxId: string, supplierName: string): string =>
   (supplierTaxId || supplierName || 'unknown-supplier').replace(/[^A-Za-z0-9\-_.]/g, '-').slice(0, 128);
 
 /** Schedule names allow [0-9a-zA-Z-_.] up to 64 chars. */

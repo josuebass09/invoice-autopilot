@@ -20,7 +20,7 @@ const fakeModel = (input: unknown): ModelPort & { requests: ToolCallRequest<z.Zo
 };
 
 const invoice: Invoice = {
-  invoiceId: 'X', source: 'hacienda-xml', documentKey: 'k', supplier: { name: 'ICE' }, issuedAt: '2026-12-01T00:00:00Z',
+  invoiceId: 'X', source: 'hacienda-xml', documentKey: 'k', supplier: { name: 'ICE', taxId: '4000042139' }, issuedAt: '2026-12-01T00:00:00Z',
   currency: 'CRC', total: 45_000, totalTax: 0, creditDays: 0, lines: [{ description: 'Servicio eléctrico noviembre', amount: 45_000 }], verified: true,
 };
 
@@ -49,7 +49,7 @@ describe('document extractor', () => {
     const model = fakeModel({ supplierName: 'Taller Mora', supplierTaxId: '', issueDate: '2026-12-02', currency: 'CRC', total: 80_000, totalTax: 9_200 });
     const a = await extractInvoice(model, 'OCR text', doc, 'incoming/a.png');
     const b = await extractInvoice(model, 'OCR text', doc, 'incoming/b.png');
-    expect(a).toMatchObject({ supplier: { name: 'Taller Mora', taxId: undefined }, total: 80_000, verified: false, source: 'scanned-document' });
+    expect(a).toMatchObject({ supplier: { name: 'Taller Mora', taxId: '' }, total: 80_000, verified: false, source: 'scanned-document' });
     expect(a.invoiceId).toBe(b.invoiceId);
   });
 
