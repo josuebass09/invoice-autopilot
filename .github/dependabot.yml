@@ -9,6 +9,10 @@ updates:
         patterns: ["@aws-sdk/*", "@smithy/*"]
       aws-cdk:
         patterns: ["aws-cdk", "aws-cdk-lib", "constructs"]
+    ignore:
+      # typescript-eslint supports TypeScript < 6.1; revisit when it supports TypeScript 7.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

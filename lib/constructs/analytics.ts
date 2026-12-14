@@ -74,7 +74,7 @@ export class Analytics extends Construct {
         },
       },
     });
-    table.addDependency(database);
+    table.node.addDependency(database);
 
     this.workgroup = new athena.CfnWorkGroup(this, 'Workgroup', {
       name: 'invoice-autopilot',
