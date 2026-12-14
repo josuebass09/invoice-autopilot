@@ -43,7 +43,7 @@
     "@aws-sdk/client-sqs": "^3.1189.0",
     "@eslint/js": "^10.0.1",
     "@types/aws-lambda": "^8.10.165",
-    "@types/node": "^22.20.8",
+    "@types/node": "^26.6.12",
     "aws-cdk": "^2.1128.1",
     "aws-cdk-lib": "^2.260.0",
     "constructs": "^10.8.1",
