@@ -126,7 +126,11 @@ describe('least privilege', () => {
   });
 
   it('protects the approvals API with Cognito and validates the request body', () => {
-    template.hasResourceProperties('AWS::ApiGateway::Method', { HttpMethod: 'POST', AuthorizationType: 'COGNITO_USER_POOLS', RequestValidatorId: Match.anyValue() });
+    template.hasResourceProperties('AWS::ApiGateway::Method', {
+      HttpMethod: 'POST', AuthorizationType: 'COGNITO_USER_POOLS', RequestValidatorId: Match.anyValue(),
+      RequestModels: { 'application/json': { Ref: Match.stringLikeRegexp('Decision') } },
+    });
+    template.hasResourceProperties('AWS::ApiGateway::Model', { Name: 'DecisionBody', ContentType: 'application/json' });
     template.hasResourceProperties('AWS::Cognito::UserPool', { AdminCreateUserConfig: { AllowAdminCreateUserOnly: true }, Policies: { PasswordPolicy: Match.objectLike({ MinimumLength: 12 }) } });
   });
 });

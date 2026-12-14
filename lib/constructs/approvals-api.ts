@@ -51,6 +51,8 @@ export class ApprovalsApi extends Construct {
       deployOptions: { stageName: 'v1', tracingEnabled: true, throttlingRateLimit: 10, throttlingBurstLimit: 20, metricsEnabled: true },
     });
     const decisionModel = this.api.addModel('Decision', {
+      // An explicit name keeps the method's reference stable across stack updates (aws/aws-emulator#847).
+      modelName: 'DecisionBody',
       contentType: 'application/json',
       schema: {
         type: apigw.JsonSchemaType.OBJECT,
