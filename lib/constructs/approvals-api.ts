@@ -4,7 +4,7 @@ import * as cognito from 'aws-cdk-lib/aws-cognito';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import type * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import { Construct } from 'constructs';
-import { AppFunction } from './app-function';
+import { AppFunction, onEmulator } from './app-function';
 
 export interface ApprovalsApiProps {
   table: dynamodb.ITable;
@@ -28,7 +28,9 @@ export class ApprovalsApi extends Construct {
       selfSignUpEnabled: false,
       signInAliases: { email: true },
       passwordPolicy: { minLength: 12, requireDigits: true, requireLowercase: true, requireUppercase: true, requireSymbols: true },
-      mfa: cognito.Mfa.OPTIONAL,
+      // AWS Emulator 1.0.1233+ can't create a user pool with TOTP-only MFA from CloudFormation (its handler sends
+      // MfaConfiguration to CreateUserPool, which needs SMS for that). The E2E flow never signs in with MFA.
+      mfa: onEmulator(this) ? cognito.Mfa.OFF : cognito.Mfa.OPTIONAL,
       mfaSecondFactor: { sms: false, otp: true },
       accountRecovery: cognito.AccountRecovery.EMAIL_ONLY,
       removalPolicy: RemovalPolicy.DESTROY,

@@ -131,7 +131,10 @@ describe('least privilege', () => {
       RequestModels: { 'application/json': { Ref: Match.stringLikeRegexp('Decision') } },
     });
     template.hasResourceProperties('AWS::ApiGateway::Model', { Name: 'DecisionBody', ContentType: 'application/json' });
-    template.hasResourceProperties('AWS::Cognito::UserPool', { AdminCreateUserConfig: { AllowAdminCreateUserOnly: true }, Policies: { PasswordPolicy: Match.objectLike({ MinimumLength: 12 }) } });
+    template.hasResourceProperties('AWS::Cognito::UserPool', {
+      AdminCreateUserConfig: { AllowAdminCreateUserOnly: true }, Policies: { PasswordPolicy: Match.objectLike({ MinimumLength: 12 }) },
+      MfaConfiguration: 'OPTIONAL', EnabledMfas: ['SOFTWARE_TOKEN_MFA'],
+    });
   });
 });
 
