@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice Autopilot</title>
+<meta name="description" content="Agentic accounts payable for Costa Rican e-invoices on AWS: Claude agents on Amazon Bedrock propose, code decides, people approve when it matters, and invoices are paid on their due date.">
+<meta property="og:title" content="Invoice Autopilot">
+<meta property="og:description" content="Agentic accounts payable on AWS: Claude agents on Bedrock, human approvals and scheduled payments.">
+<meta property="og:image" content="https://josuebass09.github.io/invoice-autopilot/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F5F7F6;
+    --sheet: #FFFFFF;
+    --ink: #14213D;
+    --ink-soft: #46536B;
+    --ledger: #2C6E63;
+    --rule: #CFDCD8;
+    --approve: #1F7A4C;
+    --hold: #A3242C;
+    --measure: 72ch;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 400 18px/1.6 "Archivo", system-ui, sans-serif;
+    font-variation-settings: "wdth" 100;
+  }
+  a { color: var(--ledger); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 3px solid var(--ledger); outline-offset: 3px; border-radius: 2px; }
+  code, pre { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 0.86em; }
+  code { background: #E7EFEC; padding: 0.1em 0.35em; border-radius: 4px; }
+
+  /* Top bar */
+  .bar {
+    max-width: 1120px; margin: 0 auto; padding: 22px 24px;
+    display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap;
+  }
+  .wordmark { font-weight: 700; font-variation-settings: "wdth" 112; letter-spacing: -0.01em; text-decoration: none; color: var(--ink); }
+  .bar nav { display: flex; gap: 20px; font-size: 16px; }
+
+  /* Hero */
+  .hero {
+    max-width: 1120px; margin: 0 auto; padding: 40px 24px 72px;
+    display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 56px; align-items: center;
+  }
+  .hero h1 {
+    margin: 0 0 24px;
+    font-size: clamp(40px, 5.6vw, 72px); line-height: 1.02; letter-spacing: -0.025em;
+    font-weight: 800; font-variation-settings: "wdth" 125;
+  }
+  .lede { margin: 0 0 32px; max-width: 54ch; font-size: 20px; color: var(--ink-soft); }
+  .actions { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; }
+  .button {
+    display: inline-block; padding: 12px 20px; border-radius: 6px;
+    background: var(--ink); color: #fff; text-decoration: none; font-weight: 600;
+  }
+  .button:hover { background: #0A1530; }
+
+  /* The invoice */
+  .invoice {
+    position: relative; background: var(--sheet); border: 1px solid var(--rule); border-radius: 4px;
+    padding: 28px 28px 88px;
+    box-shadow: 0 1px 0 var(--rule), 0 18px 40px -24px rgba(20, 33, 61, 0.35);
+  }
+  .invoice h2 { margin: 0; font-size: 15px; font-weight: 700; font-variation-settings: "wdth" 112; }
+  .clave { margin: 4px 0 18px; font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums; word-break: break-all; }
+  .invoice dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 0 0 18px; font-size: 15px; }
+  .invoice dt { color: var(--ink-soft); }
+  .invoice dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .amount { font-size: 22px; font-weight: 700; }
+  .trail { list-style: none; margin: 0; padding: 14px 0 0; border-top: 1px solid var(--rule); font-size: 15px; }
+  .trail li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; padding: 5px 0; line-height: 22px; }
+  .trail li::before { content: ""; width: 10px; height: 10px; margin: 6px 0 0 4px; border-radius: 50%; background: var(--ledger); }
+  .trail li.hold::before { background: var(--hold); }
+  .trail li.ok::before { background: var(--approve); }
+  .stamp {
+    position: absolute; right: 26px; bottom: 24px;
+    padding: 6px 14px; border: 3px solid var(--approve); border-radius: 6px; color: var(--approve);
+    font-weight: 800; font-size: 26px; letter-spacing: 0.04em; font-variation-settings: "wdth" 118;
+    transform: rotate(-8deg); background: rgba(255, 255, 255, 0.85);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .trail li { opacity: 0; animation: arrive 0.35s ease-out forwards; }
+    .trail li:nth-child(1) { animation-delay: 0.3s; }
+    .trail li:nth-child(2) { animation-delay: 0.8s; }
+    .trail li:nth-child(3) { animation-delay: 1.3s; }
+    .trail li:nth-child(4) { animation-delay: 1.8s; }
+    .trail li:nth-child(5) { animation-delay: 2.5s; }
+    .trail li:nth-child(6) { animation-delay: 3.0s; }
+    .stamp { opacity: 0; animation: stamp 0.28s cubic-bezier(.2, 1.6, .4, 1) 3.5s forwards; }
+  }
+  @keyframes arrive { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+  @keyframes stamp { from { opacity: 0; transform: rotate(-8deg) scale(1.6); } to { opacity: 1; transform: rotate(-8deg) scale(1); } }
+
+  /* Content */
+  main { max-width: 1120px; margin: 0 auto; padding: 0 24px 96px; }
+  section { border-top: 1px solid var(--rule); padding: 56px 0 8px; }
+  section > h2 {
+    margin: 0 0 20px; font-size: 32px; line-height: 1.15; letter-spacing: -0.015em;
+    font-weight: 750; font-variation-settings: "wdth" 115;
+  }
+  .prose { max-width: var(--measure); }
+  .prose p { margin: 0 0 16px; }
+
+  .steps { list-style: none; counter-reset: step; margin: 0; padding: 0; max-width: 84ch; }
+  .steps li {
+    counter-increment: step; position: relative; padding: 0 0 22px 72px; min-height: 52px;
+    border-left: 1px solid var(--rule); margin-left: 23px; padding-left: 49px;
+  }
+  .steps li:last-child { border-left-color: transparent; }
+  .steps li::before {
+    content: counter(step); position: absolute; left: -24px; top: -4px;
+    width: 46px; height: 46px; border-radius: 50%; background: var(--paper); border: 1px solid var(--ledger);
+    display: grid; place-items: center; font-weight: 700; color: var(--ledger); font-variant-numeric: tabular-nums;
+  }
+  .steps h3 { margin: 0 0 4px; font-size: 19px; font-weight: 700; }
+  .steps p { margin: 0; color: var(--ink-soft); }
+
+  .diagram {
+    position: relative; left: 50%; transform: translateX(-50%); width: min(1720px, calc(100vw - 48px));
+    background: var(--sheet); border: 1px solid var(--rule); border-radius: 4px; padding: 24px; overflow-x: auto;
+  }
+  .diagram pre.mermaid { margin: 0 auto; width: max-content; font-family: inherit; }
+  .caption { margin: 12px 0 0; font-size: 15px; color: var(--ink-soft); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 16px; max-width: 980px; }
+  th, td { text-align: left; vertical-align: top; padding: 12px 16px 12px 0; border-bottom: 1px solid var(--rule); }
+  th { font-weight: 700; border-bottom: 2px solid var(--ink); }
+  .table-wrap { overflow-x: auto; margin: 0 0 20px; }
+
+  .decisions { list-style: none; margin: 0; padding: 0; max-width: var(--measure); }
+  .decisions li { padding: 14px 0; border-bottom: 1px solid var(--rule); }
+  .decisions h3 { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
+  .decisions p { margin: 0; color: var(--ink-soft); }
+
+  pre.code { background: var(--ink); color: #E6EDF3; padding: 18px 20px; border-radius: 6px; overflow-x: auto; line-height: 1.55; max-width: 84ch; }
+  pre.code code { background: none; padding: 0; border-radius: 0; color: inherit; font-size: inherit; }
+  td code { white-space: nowrap; }
+
+  footer { border-top: 1px solid var(--rule); }
+  footer .inner { max-width: 1120px; margin: 0 auto; padding: 28px 24px 40px; display: flex; flex-wrap: wrap; gap: 12px 28px; font-size: 15px; color: var(--ink-soft); }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; gap: 40px; padding-top: 16px; }
+    .steps li { padding-left: 40px; }
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <a class="wordmark" href="./">invoice-autopilot</a>
+  <nav aria-label="Project links">
+    <a href="https://github.com/josuebass09/invoice-autopilot">Code</a>
+    <a href="https://github.com/josuebass09/invoice-autopilot/releases">Releases</a>
+    <a href="#decisions">Design decisions</a>
+  </nav>
+</div>
+
+<header class="hero">
+  <div>
+    <h1>Invoices in, payments out. A person only when it matters.</h1>
+    <p class="lede">Invoice Autopilot handles accounts payable for Costa Rican e-invoices. Claude agents classify each
+      invoice and screen it for fraud, a deterministic policy decides whether a person has to approve it, and it is
+      paid on its due date. It runs serverless on AWS and is tested end to end on AWS Emulator.</p>
+    <div class="actions">
+      <a class="button" href="https://github.com/josuebass09/invoice-autopilot">View the code on GitHub</a>
+      <a href="#journey">Follow an invoice</a>
+    </div>
+  </div>
+
+  <figure class="invoice" aria-label="Example invoice and what the system did with it">
+    <h2>Factura electrónica</h2>
+    <p class="clave">Clave 50614122600310100000100100001010000000042112345678</p>
+    <dl>
+      <dt>Supplier</dt><dd>Servicios Digitales del Valle S.A.</dd>
+      <dt>Due</dt><dd>13 Jan 2027</dd>
+      <dt>Total</dt><dd class="amount">₡1 254 300,00</dd>
+    </dl>
+    <ol class="trail">
+      <li>Received; clave and totals checked</li>
+      <li>Classified as software and licenses, confidence 0.94</li>
+      <li>Fraud screen: risk 0.08, no signals</li>
+      <li class="hold">Over the approval limit, sent to a person</li>
+      <li class="ok">Approved by finance</li>
+      <li class="ok">Paid on the due date</li>
+    </ol>
+    <span class="stamp" aria-hidden="true">PAGADA</span>
+  </figure>
+</header>
+
+<main>
+  <section id="journey" aria-labelledby="journey-title">
+    <h2 id="journey-title">What happens to an invoice</h2>
+    <ol class="steps">
+      <li><h3>It arrives</h3><p>The supplier's XML, or a scanned invoice, lands in an encrypted, versioned S3 inbox, and EventBridge starts a Step Functions workflow.</p></li>
+      <li><h3>It is read and recorded once</h3><p>The Hacienda XML is parsed and validated; scans go through Textract and an extraction agent. The invoice ID is the Hacienda clave and the first write is conditional, so uploading the same invoice twice ends as <code>DuplicateIgnored</code>.</p></li>
+      <li><h3>The agents give their opinion</h3><p>A GL classifier and a fraud screen run in parallel on Claude through the Amazon Bedrock Converse API.</p></li>
+      <li><h3>Code decides</h3><p><code>decide()</code> applies amount limits per currency, the fraud risk and whether the document was verified. Anything unclear goes to a person.</p></li>
+      <li><h3>A person approves when needed</h3><p>The workflow waits on a task token for up to 3 days. The approver gets an email and answers through an API protected by Cognito.</p></li>
+      <li><h3>It is paid on time</h3><p>An EventBridge Scheduler schedule fires on the due date and an SQS FIFO queue per supplier pays it. Approved invoices also flow to an archived event bus and to Athena for reporting, and a month-end close reconciles every document.</p></li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="architecture-title">
+    <h2 id="architecture-title">Architecture</h2>
+    <div class="diagram">
+<pre class="mermaid">
+flowchart TB
+    U[Supplier invoice&lt;br/&gt;XML or scan] -->|PUT incoming/| S3[(S3 inbox&lt;br/&gt;KMS, versioned)]
+    S3 -->|Object Created| EB{{EventBridge}}
+    EB --> SFN
+
+    subgraph SFN [Step Functions: process invoice]
+        direction TB
+        P[Parse Hacienda XML] --> R[Record invoice&lt;br/&gt;conditional put]
+        X[Textract + extraction agent] --> R
+        R --> AG[Agents in parallel&lt;br/&gt;GL classifier, fraud screen]
+        AG --> D[Approval policy&lt;br/&gt;deterministic]
+        D -->|within policy| OK[APPROVED]
+        D -->|needs a human| W[Wait for task token&lt;br/&gt;up to 3 days]
+    end
+
+    AG -. Converse API .-> BR[[Amazon Bedrock&lt;br/&gt;Claude]]
+    X -. Converse API .-> BR
+    W -->|email| SES[SES]
+    A[Approver] -->|POST /approvals| API[API Gateway REST&lt;br/&gt;Cognito authorizer] --> L[Approve Lambda] -->|SendTaskSuccess| W
+
+    R --> DDB[(DynamoDB&lt;br/&gt;single table, KMS)]
+    DDB -->|stream| PIPE[EventBridge Pipe&lt;br/&gt;filter + enrich] --> BUS{{Custom bus&lt;br/&gt;archived}}
+    BUS --> SCH[Lambda: one-time&lt;br/&gt;Scheduler schedule] -->|due date| FIFO[[SQS FIFO&lt;br/&gt;per supplier]] --> PAY[Payment Lambda] --> DDB
+    BUS --> FH[Firehose] --> LAKE[(S3 lake)] --> ATH[Glue + Athena]
+    CRON[Scheduler: monthly] --> MEC[Distributed Map&lt;br/&gt;month-end close] --> LAKE
+</pre>
+    </div>
+    <p class="caption">21 AWS services, defined with the AWS CDK v2 and called only through the AWS SDK for JavaScript v3.
+      <noscript>The diagram needs JavaScript; the same diagram is in the <a href="https://github.com/josuebass09/invoice-autopilot#architecture">README</a>.</noscript></p>
+  </section>
+
+  <section aria-labelledby="ai-title">
+    <h2 id="ai-title">Where the AI fits</h2>
+    <div class="prose">
+      <p>The model never makes the decision. Each agent runs Claude through the Bedrock Converse API with a single tool,
+        and its answer is validated against a schema before anything uses it.</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Agent</th><th scope="col">Proposes</th><th scope="col">Guardrail</th></tr></thead>
+        <tbody>
+          <tr><td>GL classifier</td><td>An expense account and a confidence</td><td>The account must exist in the chart of accounts; low confidence flags it for accounting review</td></tr>
+          <tr><td>Fraud screen</td><td>A risk score and the signals behind it</td><td>A risk of 0.7 or more sends the invoice to a person</td></tr>
+          <tr><td>Document extractor</td><td>Fields read from a Textract AnalyzeExpense result</td><td>Scanned invoices are never treated as verified, so a person approves them</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="prose">
+      <p>When an agent fails, times out, refuses or returns something invalid, the invoice goes to a person. Document
+        text is passed to the model as data, and the test set includes an invoice that tries to change the bank account
+        and asks to be approved.</p>
+      <p>Agent quality is measured: <code>npm run eval</code> runs the agents against 15 labelled Costa Rican invoices
+        on Bedrock and fails below the targets for GL accuracy, fraud recall and false positives.</p>
+    </div>
+  </section>
+
+  <section id="decisions" aria-labelledby="decisions-title">
+    <h2 id="decisions-title">Design decisions</h2>
+    <ul class="decisions">
+      <li><h3><a href="https://github.com/josuebass09/invoice-autopilot/blob/main/docs/adr/0001-step-functions-orchestrates-the-agents.md">Step Functions orchestrates the agents; code makes the decision</a></h3>
+        <p>Retries with jitter for model throttling, parallel agents, the 3-day wait and quarantine come from the workflow, and every decision can be replayed from its execution history.</p></li>
+      <li><h3><a href="https://github.com/josuebass09/invoice-autopilot/blob/main/docs/adr/0002-transactional-outbox-with-streams-and-pipes.md">Transactional outbox with DynamoDB Streams and EventBridge Pipes</a></h3>
+        <p>The table's stream is the event source, so publishing <code>InvoiceApproved</code> never needs a second write.</p></li>
+      <li><h3><a href="https://github.com/josuebass09/invoice-autopilot/blob/main/docs/adr/0003-rest-api-with-cognito-for-approvals.md">REST API with a Cognito authorizer for approvals</a></h3>
+        <p>Approvers sign in with Cognito, and the request body is validated before the workflow resumes.</p></li>
+      <li><h3><a href="https://github.com/josuebass09/invoice-autopilot/blob/main/docs/adr/0004-local-testing-on-aws-emulator.md">Test the deployed system on AWS Emulator</a></h3>
+        <p>The whole stack deploys to the official emulator in CI, without an AWS account, and the end-to-end checks run against it.</p></li>
+      <li><h3><a href="https://github.com/josuebass09/invoice-autopilot/blob/main/docs/adr/0005-bedrock-converse-through-aws-sdk-v3.md">Claude on Bedrock through the Converse API</a></h3>
+        <p>The agents sit behind a small model port, so the tests use a deterministic fake model and production uses Bedrock.</p></li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="tests-title">
+    <h2 id="tests-title">How it is tested</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Level</th><th scope="col">What it covers</th><th scope="col">Command</th></tr></thead>
+        <tbody>
+          <tr><td>Unit</td><td>Hacienda parser, approval policy, payment dates, agents with a fake model, the Bedrock adapter</td><td><code>npm test</code></td></tr>
+          <tr><td>Infrastructure</td><td>The synthesized CloudFormation: encryption, TLS-only buckets, IAM scoping, idempotency, retries, timeouts, alarms</td><td><code>npm test</code></td></tr>
+          <tr><td>End to end</td><td>The deployed stack on AWS Emulator, on every push</td><td><code>npm run test:e2e</code></td></tr>
+          <tr><td>Agent evals</td><td>GL accuracy, fraud recall and false positives on Bedrock</td><td><code>npm run eval</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="run-title">
+    <h2 id="run-title">Run it on your machine</h2>
+    <div class="prose"><p>You need Docker and Node.js 22. Nothing is deployed to AWS.</p></div>
+<pre class="code"><code>git clone https://github.com/josuebass09/invoice-autopilot.git
+cd invoice-autopilot &amp;&amp; npm ci
+npm run emulator:up        # AWS Emulator in Docker
+npm run deploy:local       # cdk deploy to the emulator
+source emulator/env.sh
+npm run test:e2e           # the end-to-end checks</code></pre>
+  </section>
+</main>
+
+<footer>
+  <div class="inner">
+    <span>Built by <a href="https://github.com/josuebass09">josuebass09</a></span>
+    <a href="https://github.com/josuebass09/invoice-autopilot/blob/main/LICENSE">MIT license</a>
+    <a href="https://github.com/josuebass09/invoice-autopilot/blob/main/SECURITY.md">Security policy</a>
+  </div>
+</footer>
+
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({
+    startOnLoad: true,
+    securityLevel: "strict",
+    theme: "base",
+    themeVariables: {
+      fontFamily: "Archivo, system-ui, sans-serif",
+      fontSize: "15px",
+      primaryColor: "#FFFFFF",
+      primaryBorderColor: "#2C6E63",
+      primaryTextColor: "#14213D",
+      lineColor: "#5B7F78",
+      secondaryColor: "#E7EFEC",
+      tertiaryColor: "#EEF3F1",
+      clusterBkg: "#EEF3F1",
+      clusterBorder: "#9DB8B1",
+      edgeLabelBackground: "#F5F7F6"
+    },
+    flowchart: { curve: "basis", padding: 14, nodeSpacing: 30, rankSpacing: 42, useMaxWidth: false }
+  });
+</script>
+</body>
+</html>
