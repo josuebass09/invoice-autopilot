@@ -15,6 +15,7 @@ there (`-c emulator=true`) and listed in `docs/emulator-findings.md`.
 
 - A full deploy plus 19 end-to-end checks take about two minutes, with no AWS account.
 - Running it found real bugs before any deploy to AWS: a non-async Lambda handler whose result was dropped,
-  an SQS FIFO group ID with spaces, and scanned files Textract can't read failing the workflow instead of being quarantined.
+  an SQS FIFO group ID with spaces, scanned files Textract can't read failing the workflow instead of being quarantined,
+  and a month-end close that never wrote its results to S3 (a CDK feature flag was missing).
 - The emulator doesn't run real models, enforce IAM like AWS or receive email; those are covered by the
   Bedrock evals, CDK assertion tests and a deploy to a real account.

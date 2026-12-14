@@ -148,10 +148,8 @@ async function main() {
     const body = JSON.parse(await (await s3.send(new GetObjectCommand({ Bucket: outputs.LakeBucket, Key: f.Key }))).Body!.transformToString());
     for (const item of body) results.push(JSON.parse(item.Output));
   }
-  // AWS Emulator doesn't write ResultWriter files yet; it returns the results as the execution output instead.
-  if (!resultFiles.length && done?.output?.startsWith('[')) results.push(...JSON.parse(done.output));
   const mine = Object.fromEntries(results.filter((r) => r.key.includes(`/${run}/`)).map((r) => [r.key.split('/').pop(), r.status]));
-  check('every document reconciled to its final status', done?.status === 'SUCCEEDED' && mine['small.xml'] === 'PAID' && mine['big.xml'] === 'PAID' && mine['scan.png'] === 'REJECTED' && mine['broken.xml'] === 'INVALID', `${done?.status} ${JSON.stringify(mine)}`);
+  check('every document reconciled to its final status', done?.status === 'SUCCEEDED' && resultFiles.length > 0 && mine['small.xml'] === 'PAID' && mine['big.xml'] === 'PAID' && mine['scan.png'] === 'REJECTED' && mine['broken.xml'] === 'INVALID', `${done?.status} ${JSON.stringify(mine)}`);
 
   console.log(failures ? `\n${failures} check(s) failed` : '\nall checks passed');
   process.exit(failures ? 1 : 0);

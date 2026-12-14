@@ -3,6 +3,7 @@
   "context": {
     "modelId": "anthropic.claude-opus-5-5",
     "approverEmail": "approver@example.com",
-    "senderEmail": "ap@example.com"
+    "senderEmail": "ap@example.com",
+    "@aws-cdk/aws-stepfunctions:useDistributedMapResultWriterV2": true
   }
 }

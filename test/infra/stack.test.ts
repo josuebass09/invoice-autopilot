@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { App } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -6,8 +8,10 @@ import { InvoiceAutopilotStack } from '../../lib/invoice-autopilot-stack';
 let template: Template;
 
 beforeAll(() => {
-  // Skip esbuild bundling: these tests assert on the synthesized CloudFormation only.
-  const app = new App({ context: { 'aws:cdk:bundling-stacks': [] } });
+  // Same context as `cdk synth` (feature flags included), minus esbuild bundling: these tests
+  // assert on the synthesized CloudFormation only.
+  const { context } = JSON.parse(readFileSync(join(__dirname, '../../cdk.json'), 'utf8'));
+  const app = new App({ context: { ...context, 'aws:cdk:bundling-stacks': [] } });
   const stack = new InvoiceAutopilotStack(app, 'Test', {
     env: { account: '111111111111', region: 'us-east-1' },
     modelId: 'us.anthropic.claude-opus-5-5', senderEmail: 'ap@example.com', approverEmail: 'boss@example.com',
@@ -152,6 +156,7 @@ describe('event-driven backbone', () => {
     template.hasResourceProperties('AWS::Scheduler::Schedule', { ScheduleExpression: 'cron(0 6 1 * ? *)', ScheduleExpressionTimezone: 'America/Costa_Rica' });
     const map = definitionOf('MonthEnd').States.ReconcileEveryDocument;
     expect(map.ItemProcessor.ProcessorConfig.Mode).toBe('DISTRIBUTED');
+    expect(map.ResultWriter).toMatchObject({ Resource: 'arn:TOKEN:states:::s3:putObject', Parameters: { Bucket: 'TOKEN', Prefix: 'reconciliation' } });
   });
 
   it('alarms on failed workflows and on every dead-letter queue', () => {
