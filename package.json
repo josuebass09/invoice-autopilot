@@ -32,7 +32,7 @@
     "@aws-sdk/lib-dynamodb": "^3.1189.0",
     "@aws-sdk/util-dynamodb": "^3.996.10",
     "@smithy/node-http-handler": "^4.14.2",
-    "fast-xml-parser": "^5.12.1",
+    "fast-xml-parser": "^5.12.2",
     "web-streams-polyfill": "^4.5.1",
     "zod": "^4.6.7"
   },
